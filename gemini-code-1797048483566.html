@@ -1,0 +1,352 @@
+<!-- ===== ANIMAL KHVI: ПАЗЛААС БУСАД САЙЖРУУЛАЛТЫН МОДУЛЬ ===== -->
+<style>
+  #ak-extra-panel {
+    max-width: 780px;
+    margin: 24px auto;
+    padding: 20px;
+    border-radius: 18px;
+    background: rgba(20, 32, 26, 0.92);
+    border: 1px solid rgba(134, 239, 172, 0.25);
+    color: #f1f5f9;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .ak-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .ak-badge {
+    background: #14532d;
+    color: #86efac;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ak-riddle-box {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 16px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+  }
+  .ak-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .ak-opt-btn {
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid #334155;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 14px;
+    transition: 0.2s;
+  }
+  .ak-opt-btn:hover { background: #334155; border-color: #4ade80; }
+  .ak-opt-btn.correct { background: #166534; border-color: #4ade80; }
+  .ak-opt-btn.wrong { background: #7f1d1d; border-color: #f87171; }
+  .ak-journal-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .ak-card {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .ak-card.unlocked { border-color: #4ade80; }
+  .ak-card.locked { opacity: 0.55; }
+  .ak-card h4 { margin: 6px 0 4px; font-size: 15px; color: #86efac; }
+  .ak-meta { font-size: 11px; color: #94a3b8; }
+  .ak-detail-modal {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 12px;
+    background: #0f172a;
+    border: 1px solid #4ade80;
+    display: none;
+  }
+</style>
+
+<section id="ak-extra-panel">
+  <div class="ak-header">
+    <div>
+      <strong style="font-size: 18px;">📖 Улаан номын Нууц Журнал &amp; Мөшгөгчийн Таавар</strong>
+      <div class="ak-meta" id="ak-age-hint">Насны түвшин: 6–9 нас (Энгийн таавар)</div>
+    </div>
+    <span class="ak-badge" id="ak-progress-badge">Нээгдсэн: 0 / 8</span>
+  </div>
+
+  <!-- 1. Таавар ба Асуултын хэсэг -->
+  <div class="ak-riddle-box">
+    <div id="ak-riddle-chapter" style="font-size: 12px; color: #86efac; font-weight: 700;">БҮЛЭГ 1 • УЛ МӨР</div>
+    <p id="ak-riddle-text" style="margin: 6px 0 10px; font-size: 15px;"></p>
+    <div class="ak-options" id="ak-riddle-options"></div>
+    <div id="ak-riddle-feedback" style="margin-top: 10px; font-size: 14px; font-weight: 600;"></div>
+  </div>
+
+  <!-- 2. Журналын 8 зүйлийн карт -->
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <strong style="font-size: 15px;">🐾 Бүртгэгдсэн зүйлс (Дарж дэлгэрэнгүйг уншина уу)</strong>
+    <button id="ak-next-riddle" class="ak-opt-btn" style="padding: 6px 12px; font-size: 13px;">Дараагийн мөр →</button>
+  </div>
+  <div class="ak-journal-grid" id="ak-journal-grid"></div>
+  <div class="ak-detail-modal" id="ak-detail-modal"></div>
+</section>
+
+<script>
+(function () {
+  // 1. Одоо байгаа хуудасны үг үсгийн алдааг автоматаар засах
+  const textFixes = {
+    "Асууалт": "Асуулт",
+    "ЖУРНАЛ ДҮРЭСНЭ": "ЖУРНАЛ ДҮҮРЛЭЭ",
+    "Дахин мөргөх": "Дахин мөшгөх",
+    "НАЙДАЛТ": "ЗАЙ",
+    "хайгийн аялал": "эрэл хайгуулын аялал"
+  };
+
+  function fixTypos(node) {
+    if (node.nodeType === 3) {
+      let val = node.nodeValue;
+      for (const [wrong, right] of Object.entries(textFixes)) {
+        if (val.includes(wrong)) val = val.replaceAll(wrong, right);
+      }
+      node.nodeValue = val;
+    } else {
+      node.childNodes.forEach(fixTypos);
+    }
+  }
+  fixTypos(document.body);
+
+  // 2. Монголын Улаан номын 8 зүйлийн мэдээллийн сан
+  const speciesDB = [
+    {
+      id: "mazaalai",
+      icon: "🐻",
+      name: "Мазаалай баавгай",
+      latin: "Ursus arctos gobiensis",
+      type: "Хөхтөн",
+      status: "Нэн ховор",
+      region: "Их Говийн дархан цаазат газар (Баянхонгор, Говь-Алтай)",
+      clue: "Говийн баянбүрд орчмоор том тавхайны мөр үлдээдэг, дэлхийд зөвхөн Монголын говьд амьдардаг цор ганц баавгай аль нь вэ?",
+      fact: "Дэлхий дээр ердөө 50 орчим тоо толгой үлдсэн тул говийн баянбүрдийн усыг хамгаалах нь тэднийг аврах гол алхам юм.",
+      tip: "Говийн булаг шанд, баянбүрдийг бохирдуулахгүй цэвэр байлгаарай."
+    },
+    {
+      id: "irves",
+      icon: "🐆",
+      name: "Цоохор ирвэс",
+      latin: "Panthera uncia",
+      type: "Хөхтөн",
+      status: "Нэн ховор",
+      region: "Алтай, Хангай, Соёны өндөр уулс",
+      clue: "Өндөр хад асганд саарал цоохор зүсээрээ уусан нуугддаг, урт саглагар сүүлтэй уулын эзэн аль нь вэ?",
+      fact: "Цоохор ирвэс нь өөрийн биеийн урттай тэнцэх сүүлээрээ хадан дээр үсрэхдээ тэнцвэрээ олдог.",
+      tip: "Зэрлэг амьтдын идэш тэжээл болох аргаль, янгирыг хамгаалах нь ирвэсийг хамгаалж буй хэрэг юм."
+    },
+    {
+      id: "khulan",
+      icon: "🐎",
+      name: "Монгол хулан",
+      latin: "Equus hemionus hemionus",
+      type: "Хөхтөн",
+      status: "Ховор",
+      region: "Өмнөговь, Дорноговь, Говь-Алтай",
+      clue: "Цагт 70 км хүртэл хурдалж чаддаг, хуурай говьд туурайгаараа газар малтан ус гаргадаг зэрлэг адуу аль нь вэ?",
+      fact: "Хулангийн ухсан худгаас говийн бусад жижиг амьтад болон шувууд ундаалдаг тул говийн 'усчин' гэгддэг.",
+      tip: "Зэрлэг амьтдын нүүдлийн замд саад болох хашаа, тор татахаас зайлсхийх хэрэгтэй."
+    },
+    {
+      id: "argali",
+      icon: "🐏",
+      name: "Аргаль хонь",
+      latin: "Ovis ammon",
+      type: "Хөхтөн",
+      status: "Ховор",
+      region: "Алтай, Хангай, Говь-Алтай уулс",
+      clue: "Эрэгчин нь мушгирсан аварга том эвэртэй, сүргээрээ уулын бэлээр бэлчдэг дэлхийн хамгийн том зэрлэг хонь аль нь вэ?",
+      fact: "Нас бие гүйцсэн угалзын эвэр 190 см хүртэл урт ургах тохиолдол бий.",
+      tip: "Уулын бэлчээрийг талхлахгүй зөв зохистой ашиглах нь чухал."
+    },
+    {
+      id: "khoilog",
+      icon: "🦅",
+      name: "Алтайн хойлог",
+      latin: "Tetraogallus altaicus",
+      type: "Шувуу",
+      status: "Ховор",
+      region: "Монгол Алтай, Говь-Алтай, Хангайн нуруу",
+      clue: "Өндөр уулын таг, хад асгаар гүйж явдаг, исгэрэх мэт өвөрмөц дуугардаг тахиа хэлбэртэн шувуу аль нь вэ?",
+      fact: "Хойлог нь өвлийн хүйтэнд ч өндөр уулаа орхиж нүүдэллэдэггүй суурин шувуу юм.",
+      tip: "Шувуудын өндөглөх, үржих үеэр өндөр уулын бүсэд чимээ шуугиан гаргахгүй байх."
+    },
+    {
+      id: "khuder",
+      icon: "🦌",
+      name: "Баданга хүдэр",
+      latin: "Moschus moschiferus",
+      type: "Хөхтөн",
+      status: "Нэн ховор",
+      region: "Хэнтий, Хөвсгөл, Хангайн тайга",
+      clue: "Эвэргүй боловч эрэгчин нь урт соёотой, уулын шигүү ойд амьдардаг жижиг буга аль нь вэ?",
+      fact: "Хүдэр нь хад асганд маш шаламгай үсэрч, модны хаг, хөвдөөр хооллодог.",
+      tip: "Ойн түймрээс сэргийлж, мод бут хугалахгүй байх нь хүдрийн амьдрах орчныг аварна."
+    },
+    {
+      id: "vansemberuu",
+      icon: "🪷",
+      name: "Нөмрөгт банздоо (Вансэмбэрүү)",
+      latin: "Saussurea involucrata",
+      type: "Ургамал",
+      status: "Нэн ховор",
+      region: "Монгол Алтай, Хангайн өндөр уулын хад асга",
+      clue: "Мөнх цасны заагт хосоороо ургадаг, цайвар ногоон дэлбээгээрээ цэцгээ дулаацуулан бүрхдэг ховор цэцэг аль нь вэ?",
+      fact: "Нэг удаа цэцэглэхдээ олон жил болдог бөгөөд үндсээр нь сугалж авбал дахин ургах боломжгүй болдог.",
+      tip: "Ховор цэцгийг хэзээ ч тасалж болохгүй, зөвхөн зургийг нь авч дурсгал болгоорой."
+    },
+    {
+      id: "altangagnuur",
+      icon: "🌿",
+      name: "Ягаан мүгэз (Алтан гагнуур)",
+      latin: "Rhodiola rosea",
+      type: "Ургамал",
+      status: "Ховор",
+      region: "Хөвсгөл, Хэнтий, Хангай, Алтайн өндөр уулс",
+      clue: "Үндэс нь алтлаг өнгөтэй, сарнайн анхилуун үнэртэй, өндөр уулын чулуурхаг хөрсөнд ургадаг эмийн ургамал аль нь вэ?",
+      fact: "Хүйтэн сэрүүн өндөр уулын нөхцөлд тэсвэртэй ургадаг үнэт эмийн ургамал.",
+      tip: "Байгалийн ургамлыг зөвшөөрөлгүй түүхгүй байх нь экосистемийг хамгаална."
+    }
+  ];
+
+  // 3. Хадгалагдсан явцыг унших (LocalStorage)
+  let unlockedIds = JSON.parse(localStorage.getItem("ak_unlocked_species") || "[]");
+  let currentIndex = 0;
+
+  const progressBadge = document.getElementById("ak-progress-badge");
+  const riddleText = document.getElementById("ak-riddle-text");
+  const riddleOptions = document.getElementById("ak-riddle-options");
+  const riddleFeedback = document.getElementById("ak-riddle-feedback");
+  const journalGrid = document.getElementById("ak-journal-grid");
+  const detailModal = document.getElementById("ak-detail-modal");
+  const ageHint = document.getElementById("ak-age-hint");
+
+  // Хуудас дээрх насны сонголтыг дагаж мэдээлэл шинэчлэх
+  document.addEventListener("click", (e) => {
+    const txt = (e.target.textContent || "").trim();
+    if (["3–5", "6–9", "10–15", "16+"].includes(txt)) {
+      const desc = {
+        "3–5": "Насны түвшин: 3–5 нас (Зураг ба таних тэмдгээр олох)",
+        "6–9": "Насны түвшин: 6–9 нас (Энгийн таавар)",
+        "10–15": "Насны түвшин: 10–15 нас (Амьдрах орчин ба шинж тэмдэг)",
+        "16+": "Насны түвшин: 16+ нас (Улаан номын статус ба шинжлэх ухааны нэр)"
+      };
+      ageHint.textContent = desc[txt];
+    }
+  });
+
+  function saveProgress() {
+    localStorage.setItem("ak_unlocked_species", JSON.stringify(unlockedIds));
+    progressBadge.textContent = `Нээгдсэн: ${unlockedIds.length} / ${speciesDB.length}`;
+    // Одоо байгаа хуудасны 0/8 тоолуурыг мөн шинэчлэх
+    document.querySelectorAll("*").forEach(el => {
+      if (el.children.length === 0 && /^\d+\/8$/.test(el.textContent.trim())) {
+        el.textContent = `${unlockedIds.length}/8`;
+      }
+    });
+  }
+
+  function renderRiddle() {
+    const item = speciesDB[currentIndex];
+    riddleFeedback.textContent = "";
+    riddleText.textContent = `🔍 Ул мөр: ${item.clue}`;
+
+    // 1 зөв + 3 буруу хариулт бэлдэх
+    const others = speciesDB.filter(s => s.id !== item.id).sort(() => 0.5 - Math.random()).slice(0, 3);
+    const choices = [item, ...others].sort(() => 0.5 - Math.random());
+
+    riddleOptions.innerHTML = "";
+    choices.forEach(choice => {
+      const btn = document.createElement("button");
+      btn.className = "ak-opt-btn";
+      btn.textContent = `${choice.icon} ${choice.name}`;
+      btn.onclick = () => {
+        if (choice.id === item.id) {
+          btn.classList.add("correct");
+          riddleFeedback.style.color = "#4ade80";
+          riddleFeedback.textContent = `✅ Зөв таалаа! "${item.name}" таны Нууц Журналд бүртгэгдлээ.`;
+          if (!unlockedIds.includes(item.id)) {
+            unlockedIds.push(item.id);
+            saveProgress();
+            renderJournal();
+          }
+          showDetail(item);
+        } else {
+          btn.classList.add("wrong");
+          riddleFeedback.style.color = "#f87171";
+          riddleFeedback.textContent = `❌ Энэ биш байна. Ул мөрийг дахин анхааралтай уншаарай!`;
+        }
+      };
+      riddleOptions.appendChild(btn);
+    });
+  }
+
+  function showDetail(item) {
+    detailModal.style.display = "block";
+    detailModal.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:16px; color:#86efac;">${item.icon} ${item.name} (${item.latin})</strong>
+        <span class="ak-badge">${item.status} • ${item.type}</span>
+      </div>
+      <p style="margin:8px 0 4px; font-size:13px;"><strong>📍 Тархац нутаг:</strong> ${item.region}</p>
+      <p style="margin:4px 0; font-size:13px;"><strong>💡 Сонирхолтой баримт:</strong> ${item.fact}</p>
+      <p style="margin:4px 0 0; font-size:13px; color:#fde047;"><strong>🌱 Хамгаалах зөвлөмж:</strong> ${item.tip}</p>
+    `;
+  }
+
+  function renderJournal() {
+    journalGrid.innerHTML = "";
+    speciesDB.forEach((item, idx) => {
+      const isUnlocked = unlockedIds.includes(item.id);
+      const card = document.createElement("div");
+      card.className = `ak-card ${isUnlocked ? "unlocked" : "locked"}`;
+      card.innerHTML = `
+        <div style="font-size: 24px;">${isUnlocked ? item.icon : "🔒"}</div>
+        <h4>${isUnlocked ? item.name : "Нууц зүйл #" + (idx + 1)}</h4>
+        <div class="ak-meta">${isUnlocked ? item.status + " • " + item.type : "Мөшгөж нээх шаардлагатай"}</div>
+      `;
+      card.onclick = () => {
+        if (isUnlocked) {
+          showDetail(item);
+        } else {
+          currentIndex = idx;
+          renderRiddle();
+          detailModal.style.display = "none";
+        }
+      };
+      journalGrid.appendChild(card);
+    });
+  }
+
+  document.getElementById("ak-next-riddle").onclick = () => {
+    currentIndex = (currentIndex + 1) % speciesDB.length;
+    renderRiddle();
+  };
+
+  saveProgress();
+  renderRiddle();
+  renderJournal();
+})();
+</script>
