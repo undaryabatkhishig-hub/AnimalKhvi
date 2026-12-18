@@ -38,6 +38,7 @@
       background: linear-gradient(135deg, #6b9080, #4f772d);
     }
     button.secondary { background: linear-gradient(135deg, #c4a976, #a98467); }
+    #continue-game { display: none; width: 100%; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -49,6 +50,7 @@
     <div id="animal-name"></div>
     <div id="move-count">Алхам: 0</div>
     <div id="status">Хоосон нүдтэй дэрсэлсэн хэсгийг шах.</div>
+    <button class="action" id="continue-game" onclick="location.href='game.html'">Аяллыг үргэлжлүүлэх →</button>
     <div class="actions">
       <button class="action secondary" onclick="resetPuzzle()">🔄 Холих</button>
       <button class="action" onclick="location.href='togloom.html'">◀ Нүүр хуудас руу буцах</button>
@@ -107,6 +109,9 @@
 
       if (tiles.every((tile, i) => tile === i)) {
         document.getElementById('status').textContent = `✅ Зургаа эвлүүллээ: ${animal.name}`;
+        if (new URLSearchParams(location.search).get('from') === 'journey') {
+          document.getElementById('continue-game').style.display = 'block';
+        }
       } else {
         document.getElementById('status').textContent = 'Хоосон нүдтэй дэрсэлсэн хэсгийг шах.';
       }
@@ -140,6 +145,7 @@
       document.getElementById('preview').alt = animal.name;
       document.getElementById('animal-name').textContent = animal.name;
       document.getElementById('status').textContent = 'Хоосон нүдтэй дэрсэлсэн хэсгийг шах.';
+      document.getElementById('continue-game').style.display = 'none';
       render();
     }
 
