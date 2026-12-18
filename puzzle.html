@@ -20,13 +20,15 @@
     }
     h1 { margin: 0 0 6px; font-size: 26px; color: #3a5a40; }
     p { margin: 8px 0 18px; color: #586960; }
-    .grid { width: 300px; max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid { width: 300px; max-width: 100%; aspect-ratio: 1; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border: 2px solid #c4a976; border-radius: 12px; background: #d8e6df; }
     .tile {
-      aspect-ratio: 1; border: 2px solid #c4a976; border-radius: 12px;
-      background: #f5f2ea; color: #3a5a40; font-size: 42px;
-      cursor: pointer; box-shadow: 0 3px 8px rgba(44,53,49,.08);
+      aspect-ratio: 1; border: 0; border-radius: 6px;
+      background-repeat: no-repeat; cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.35);
     }
-    .tile.empty { background: #e1dfd5; cursor: default; }
+    .tile.empty { background: #71856e; cursor: default; }
+    .preview { width: 96px; height: 96px; object-fit: cover; border: 2px solid #c4a976; border-radius: 12px; margin: 10px auto 0; display: block; }
+    #animal-name { margin: 8px 0 0; color: #3a5a40; font-weight: 800; }
     #status { min-height: 24px; margin: 14px 0 8px; font-weight: 600; color: #586960; }
     .actions { display: flex; gap: 8px; }
     button.action {
@@ -40,8 +42,10 @@
 <body>
   <main class="journal">
     <h1>🧩 Улаан номны нууц журал</h1>
-    <p>Дүрсүүдийг зөв дарааллаар эмхэлж нууцыг нээ.</p>
+    <p>Амьтны зургийг эвлүүлж нууцыг нээ.</p>
     <div class="grid" id="grid"></div>
+    <img class="preview" id="preview" alt="Тааврын амьтан">
+    <div id="animal-name"></div>
     <div id="status">Хоосон нүдтэй дэрсэлсэн хэсгийг шах.</div>
     <div class="actions">
       <button class="action secondary" onclick="resetPuzzle()">🔄 Холих</button>
@@ -50,43 +54,84 @@
   </main>
 
   <script>
-    const solved = ['🌿', '💧', '🦅', '🌲', '🐾', '🛡️', '🏔️', '🏕️', ''];
-    let tiles = [...solved];
+    const animals = [
+      { name: 'Цоохор ирвэс', image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Snow_leopard_portrait-2010-07-09.jpg/960px-Snow_leopard_portrait-2010-07-09.jpg' },
+      { name: 'Тахь адуу', image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/20150429_Schoeningen_PrzewalskiPferd_DSC05760_PtrQs.jpg/960px-20150429_Schoeningen_PrzewalskiPferd_DSC05760_PtrQs.jpg' },
+      { name: 'Хулан', image: 'https://upload.wikimedia.org/wikipedia/commons/2/24/Procapra_gutturosa_-_Bertuch.jpg' },
+      { name: 'Гантиг тэмээ', image: 'https://upload.wikimedia.org/wikipedia/commons/4/42/Camelus_ferus_Kazakhstan.jpg' },
+      { name: 'Аргал хонь', image: 'https://upload.wikimedia.org/wikipedia/commons/d/dc/Argali.jpg' },
+      { name: 'Манул', image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Manul_distribution-ru.jpg/960px-Manul_distribution-ru.jpg' },
+      { name: 'Алтан бүргэд', image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/001_Wild_Golden_Eagle_and_Majinghorn_Pfyn-Finges_Photo_by_Giles_Laurent.jpg/960px-001_Wild_Golden_Eagle_and_Majinghorn_Pfyn-Finges_Photo_by_Giles_Laurent.jpg' },
+      { name: 'Хун шувуу', image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Siberian_crane_%28Grus_leucogeranus%29.jpg/960px-Siberian_crane_%28Grus_leucogeranus%29.jpg' }
+    ];
+
+    const size = 3;
+    let animal = animals[Math.floor(Math.random() * animals.length)];
+    let tiles = Array.from({ length: size * size }, (_, index) => index);
 
     function render() {
-      document.getElementById('grid').innerHTML = tiles.map((tile, index) =>
-        `<button class="tile ${tile === '' ? 'empty' : ''}" onclick="move(${index})" ${tile === '' ? 'disabled' : ''}>${tile}</button>`
-      ).join('');
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      const emptyTile = size * size - 1;
+
+      tiles.forEach((tile, index) => {
+        const button = document.createElement('button');
+        button.className = 'tile' + (tile === emptyTile ? ' empty' : '');
+        button.disabled = tile === emptyTile;
+        button.onclick = () => move(index);
+
+        if (tile !== emptyTile) {
+          button.style.backgroundImage = `url("${animal.image}")`;
+          button.style.backgroundSize = `${size * 100}% ${size * 100}%`;
+          const column = tile % size;
+          const row = Math.floor(tile / size);
+          button.style.backgroundPosition = `${column * (100 / (size - 1))}% ${row * (100 / (size - 1))}%`;
+        }
+        grid.appendChild(button);
+      });
     }
 
     function move(index) {
-      const empty = tiles.indexOf('');
-      const rowDistance = Math.abs(Math.floor(index / 3) - Math.floor(empty / 3));
-      const colDistance = Math.abs(index % 3 - empty % 3);
-      if (rowDistance + colDistance !== 1) return;
+      const empty = tiles.indexOf(size * size - 1);
+      const rowDiff = Math.abs(Math.floor(index / size) - Math.floor(empty / size));
+      const colDiff = Math.abs(index % size - empty % size);
+      if (rowDiff + colDiff !== 1) return;
 
       [tiles[index], tiles[empty]] = [tiles[empty], tiles[index]];
       render();
-      if (tiles.every((tile, i) => tile === solved[i])) {
-        document.getElementById('status').textContent = '✅ Нууц журал нээгдлээ: Байгалийг хамтдаа хамгаал!';
+
+      if (tiles.every((tile, i) => tile === i)) {
+        document.getElementById('status').textContent = `✅ Зургаа эвлүүллээ: ${animal.name}`;
+      } else {
+        document.getElementById('status').textContent = 'Хоосон нүдтэй дэрсэлсэн хэсгийг шах.';
       }
     }
 
     function resetPuzzle() {
-      tiles = [...solved];
-      let empty = 8;
-      for (let i = 0; i < 100; i++) {
+      animal = animals[Math.floor(Math.random() * animals.length)];
+      tiles = Array.from({ length: size * size }, (_, index) => index);
+      let empty = size * size - 1;
+
+      for (let i = 0; i < 120; i++) {
         const choices = [];
-        const row = Math.floor(empty / 3);
-        const col = empty % 3;
-        if (row > 0) choices.push(empty - 3);
-        if (row < 2) choices.push(empty + 3);
+        const row = Math.floor(empty / size);
+        const col = empty % size;
+        if (row > 0) choices.push(empty - size);
+        if (row < size - 1) choices.push(empty + size);
         if (col > 0) choices.push(empty - 1);
-        if (col < 2) choices.push(empty + 1);
+        if (col < size - 1) choices.push(empty + 1);
         const next = choices[Math.floor(Math.random() * choices.length)];
         [tiles[empty], tiles[next]] = [tiles[next], tiles[empty]];
         empty = next;
       }
+
+      if (tiles.every((tile, i) => tile === i)) {
+        [tiles[empty], tiles[empty - 1]] = [tiles[empty - 1], tiles[empty]];
+      }
+
+      document.getElementById('preview').src = animal.image;
+      document.getElementById('preview').alt = animal.name;
+      document.getElementById('animal-name').textContent = animal.name;
       document.getElementById('status').textContent = 'Хоосон нүдтэй дэрсэлсэн хэсгийг шах.';
       render();
     }
