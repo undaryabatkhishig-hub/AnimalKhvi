@@ -30,6 +30,7 @@
     .preview { width: 96px; height: 96px; object-fit: cover; border: 2px solid #c4a976; border-radius: 12px; margin: 10px auto 0; display: block; }
     #animal-name { margin: 8px 0 0; color: #3a5a40; font-weight: 800; }
     #status { min-height: 24px; margin: 14px 0 8px; font-weight: 600; color: #586960; }
+    #move-count { margin: 8px 0 0; font-size: 14px; font-weight: 800; color: #4f772d; }
     .actions { display: flex; gap: 8px; }
     button.action {
       flex: 1; border: 0; border-radius: 10px; padding: 12px;
@@ -46,6 +47,7 @@
     <div class="grid" id="grid"></div>
     <img class="preview" id="preview" alt="Тааврын амьтан">
     <div id="animal-name"></div>
+    <div id="move-count">Алхам: 0</div>
     <div id="status">Хоосон нүдтэй дэрсэлсэн хэсгийг шах.</div>
     <div class="actions">
       <button class="action secondary" onclick="resetPuzzle()">🔄 Холих</button>
@@ -68,6 +70,7 @@
     const size = 3;
     let animal = animals[Math.floor(Math.random() * animals.length)];
     let tiles = Array.from({ length: size * size }, (_, index) => index);
+    let moves = 0;
 
     function render() {
       const grid = document.getElementById('grid');
@@ -98,6 +101,8 @@
       if (rowDiff + colDiff !== 1) return;
 
       [tiles[index], tiles[empty]] = [tiles[empty], tiles[index]];
+      moves++;
+      document.getElementById('move-count').textContent = `Алхам: ${moves}`;
       render();
 
       if (tiles.every((tile, i) => tile === i)) {
@@ -129,6 +134,8 @@
         [tiles[empty], tiles[empty - 1]] = [tiles[empty - 1], tiles[empty]];
       }
 
+      moves = 0;
+      document.getElementById('move-count').textContent = 'Алхам: 0';
       document.getElementById('preview').src = animal.image;
       document.getElementById('preview').alt = animal.name;
       document.getElementById('animal-name').textContent = animal.name;
