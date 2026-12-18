@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Монголын Улаан Ном 3D - Minecraft Ертөнц</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #d8e6df; color: #2c3531; }
+  #canvas-container { position: fixed; inset: 0; z-index: 1; }
+
+  /* Glassmorphism Soft UI */
+  .glass {
+    background: rgba(250, 248, 242, 0.85);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(196, 169, 118, 0.6);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(44, 53, 49, 0.12);
+  }
+
+  /* Title Screen */
+  #title-screen {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle, rgba(244,241,232,0.4) 0%, rgba(44,53,49,0.5) 100%);
+  }
+  .title-box { padding: 36px 48px; text-align: center; max-width: 520px; }
+  .title-box h1 { font-size: 32px; color: #3a5a40; margin-bottom: 8px; letter-spacing: 0.5px; }
+  .title-box p { font-size: 15px; color: #586960; margin-bottom: 24px; line-height: 1.5; }
+  .btn-main {
+    display: block; width: 100%; padding: 14px; margin: 10px 0;
+    font-size: 16px; font-weight: 600; color: #fff;
+    background: linear-gradient(135deg, #6b9080, #4f772d);
+    border: none; border-radius: 10px; cursor: pointer; transition: 0.2s;
+  }
+  .btn-main:hover { transform: translateY(-2px); filter: brightness(1.05); }
+  .btn-sec { background: linear-gradient(135deg, #c4a976, #a98467); }
+  .back-to-journal { position: fixed; top: 16px; right: 16px; z-index: 30; padding: 9px 12px; border: 2px solid #4f772d; border-radius: 10px; background: rgba(250,248,242,.92); color: #3a5a40; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(44,53,49,.12); }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: none; }
+  .hud-top-left { position: absolute; top: 16px; left: 16px; padding: 14px 18px; pointer-events: auto; max-width: 300px; }
+  .hud-top-left h2 { font-size: 16px; color: #3a5a40; margin-bottom: 4px; }
+  .hud-top-left p { font-size: 13px; color: #52615a; }
+  .progress-bar { width: 100%; height: 8px; background: #e0dcd0; border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: #6b9080; transition: width 0.4s; }
+
+  /* Minimap */
+  .hud-top-right { position: absolute; top: 16px; right: 16px; padding: 10px; pointer-events: auto; text-align: center; }
+  #minimap-canvas { display: block; border-radius: 8px; background: #ede8d8; cursor: pointer; }
+  .map-hint { font-size: 11px; color: #5c5346; margin-top: 4px; font-weight: 600; }
+
+  /* Hotbar */
+  .hotbar {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; padding: 8px 12px; pointer-events: auto;
+  }
+  .slot {
+    width: 64px; height: 64px; border-radius: 10px; background: rgba(235, 230, 218, 0.9);
+    border: 2px solid #b5a895; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; cursor: pointer; transition: 0.15s;
+    font-size: 22px; position: relative;
+  }
+  .slot span { font-size: 10px; font-weight: 600; color: #4a443b; margin-top: 2px; text-align: center; }
+  .slot .key-num { position: absolute; top: 3px; left: 6px; font-size: 10px; color: #7f7669; }
+  .slot.active { border-color: #4f772d; background: #f4f7f0; transform: translateY(-4px); box-shadow: 0 4px 12px rgba(79,119,45,0.25); }
+
+  /* Animal Info Popup */
+  #animal-card {
+    position: absolute; bottom: 105px; left: 50%; transform: translateX(-50%);
+    width: 440px; max-width: 92vw; padding: 18px 22px; pointer-events: auto; display: none;
+  }
+  #animal-card h3 { font-size: 19px; color: #2d4739; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .tag { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: #e3eadf; color: #3a5a40; }
+  .info-row { font-size: 13px; margin: 5px 0; line-height: 1.4; color: #3f4a45; }
+  .info-row b { color: #2b3a33; }
+  .btn-protect {
+    margin-top: 10px; width: 100%; padding: 10px; border: none; border-radius: 8px;
+    background: #588157; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px;
+  }
+  .btn-protect:hover { background: #476b46; }
+
+  /* Modals (Big Map & Red Book) */
+  .modal {
+    position: fixed; inset: 0; z-index: 40; background: rgba(44, 53, 49, 0.45);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-content { width: 780px; max-width: 95vw; max-height: 88vh; overflow-y: auto; padding: 24px; position: relative; }
+  .close-btn { position: absolute; top: 16px; right: 18px; font-size: 20px; cursor: pointer; border: none; background: none; color: #5c5346; font-weight: bold; }
+  .region-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+  .region-card { padding: 12px; border-radius: 10px; background: #f2efe6; border: 1px solid #d4cbb8; cursor: pointer; transition: 0.2s; }
+  .region-card:hover { background: #e6ece2; border-color: #6b9080; }
+  .book-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+  .book-item { padding: 12px; border-radius: 10px; background: #f5f2ea; border: 1px solid #d6cebe; font-size: 12px; }
+  .book-item.saved { border-color: #588157; background: #eaf2e6; }
+  .puzzle-wrap { margin-top: 14px; }
+  .puzzle-grid { width: 270px; max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .puzzle-cell { aspect-ratio: 1; border: 2px solid #c4a976; border-radius: 12px; background: #f5f2ea; color: #3a5a40; font-size: 38px; cursor: pointer; box-shadow: 0 3px 8px rgba(44,53,49,.08); }
+  .puzzle-cell.selected { border-color: #4f772d; background: #eaf2e6; transform: scale(.96); }
+  .puzzle-status { margin-top: 12px; text-align: center; min-height: 22px; color: #586960; font-weight: 600; }
+  .puzzle-reset { display: block; margin: 10px auto 0; width: 270px; max-width: 100%; padding: 10px; }
+
+  /* Crosshair & Controls Hint */
+  #crosshair { position: fixed; top: 50%; left: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; }
+  #crosshair::before, #crosshair::after { content: ''; position: absolute; background: rgba(255,255,255,0.8); }
+  #crosshair::before { top: 5px; left: 0; width: 12px; height: 2px; }
+  #crosshair::after { top: 0; left: 5px; width: 2px; height: 12px; }
+  .controls-tip { position: absolute; bottom: 20px; left: 16px; padding: 10px 14px; font-size: 12px; color: #4a544f; }
+</style>
+</head>
+<body>
+
+<button class="back-to-journal" onclick="window.location.href='togloom.html'">◀ Нууц журнал руу буцах</button>
+<div id="canvas-container"></div>
+<div id="crosshair"></div>
+
+<!-- Title Screen -->
+<div id="title-screen">
+  <div class="title-box glass">
+    <h1>🇲🇳 Монголын Улаан Ном 3D</h1>
+    <p>Монгол орны 5 бүс нутгийн үзэсгэлэнт байгаль, нүүдэлчин ахуйгаар аялж, Улаан номонд багтсан 12 ховор амьтныг устах аюулаас хамгаалаарай.</p>
+    <button class="btn-main" onclick="startGame()">▶ Тоглож эхлэх</button>
+    <button class="btn-main btn-sec" onclick="toggleModal('map-modal', true)">🗺️ Монгол орны газрын зураг</button>
+    <button class="btn-main btn-sec" onclick="toggleModal('book-modal', true)">📕 Улаан номын тэмдэглэл</button>
+    <button class="btn-main btn-sec" onclick="window.location.href='puzzle.html'">🧩 Улаан номны нууц журал</button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-top-left glass">
+    <h2 id="region-title">Төв бүс: Хустайн нуруу</h2>
+    <p id="region-desc">Ахуй: Монгол гэр, тахилгат овоо, адуун сүрэг</p>
+    <div style="margin-top:8px; font-size:12px; font-weight:600;">Аварсан амьтад: <span id="saved-count">0</span> / 12</div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+
+  <div class="hud-top-right glass">
+    <canvas id="minimap-canvas" width="180" height="105" onclick="toggleModal('map-modal', true)"></canvas>
+    <div class="map-hint">[M] Том зураг | [B] Улаан ном</div>
+  </div>
+
+  <!-- Animal Detail Card -->
+  <div id="animal-card" class="glass">
+    <h3><span id="ac-name">Мазаалай баавгай</span> <span class="tag" id="ac-status">Аюулд орсон</span></h3>
+    <div class="info-row"><b>📍 Амьдрах орчин:</b> <span id="ac-habitat"></span></div>
+    <div class="info-row"><b>🌿 Хоол тэжээл:</b> <span id="ac-food"></span></div>
+    <div class="info-row"><b>⚠️ Устах шалтгаан:</b> <span id="ac-threat"></span></div>
+    <div class="info-row"><b>🌍 Байгальд ямар ач тустай вэ?:</b> <span id="ac-role"></span></div>
+    <button class="btn-protect" id="ac-btn" onclick="protectCurrentAnimal()">💚 Хамгаалах & Тэжээл тавих</button>
+  </div>
+
+  <div class="controls-tip glass">
+    <b>Удирдлага:</b> W A S D - Алхах | Space - Үсрэх | Хулгана - Эргэн харах<br>
+    <b>1-6</b> - Багаж сонгох | <b>E</b> - Хамгаалах / Унах | <b>M</b> - Газрын зураг
+  </div>
+
+  <!-- Hotbar -->
+  <div class="hotbar glass">
+    <div class="slot active" onclick="selectSlot(0)"><span class="key-num">1</span>🌾<span>Тэжээл</span></div>
+    <div class="slot" onclick="selectSlot(1)"><span class="key-num">2</span>💧<span>Булаг</span></div>
+    <div class="slot" onclick="selectSlot(2)"><span class="key-num">3</span>🌲<span>Мод тарих</span></div>
+    <div class="slot" onclick="selectSlot(3)"><span class="key-num">4</span>🛖<span>Хашаа/Гэр</span></div>
+    <div class="slot" onclick="selectSlot(4)"><span class="key-num">5</span>🛡️<span>Хамгаалах</span></div>
+    <div class="slot" onclick="selectSlot(5)"><span class="key-num">6</span>🐎<span>Морь унах</span></div>
+  </div>
+</div>
+
+<!-- Big Map Modal -->
+<div id="map-modal" class="modal">
+  <div class="modal-content glass">
+    <button class="close-btn" onclick="toggleModal('map-modal', false)">✕</button>
+    <h2 style="color:#3a5a40;">🗺️ Монгол Орны Бүс Нутгийн Газрын Зураг</h2>
+    <p style="font-size:13px; color:#586960; margin-top:4px;">Бүс нутаг дээр дарж шууд шилжин (Fast Travel) амьтдыг хамгаалаарай.</p>
+    <div class="region-grid" id="region-list"></div>
+  </div>
+</div>
+
+<!-- Red Book Modal -->
+<div id="book-modal" class="modal">
+  <div class="modal-content glass">
+    <button class="close-btn" onclick="toggleModal('book-modal', false)">✕</button>
+    <h2 style="color:#3a5a40;">📕 Монголын Улаан Номын Тэмдэглэл</h2>
+    <p style="font-size:13px; color:#586960; margin-top:4px;">Нийт 12 ховор амьтны экосистемийн үүрэг ба хамгааллын явц.</p>
+    <div class="book-grid" id="book-list"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// --- DATA: REGIONS & 12 RED BOOK ANIMALS ---
+const REGIONS = [
+  { id: 'west', name: 'Баруун бүс: Алтайн уулс', lifestyle: 'Бүргэдийн анчид, өндөр уулын малчид, чулуун хороо', x: -75, z: -10, color: 0xb8c0c8 },
+  { id: 'north', name: 'Хойд бүс: Хөвсгөл ба Тайга', lifestyle: 'Цаатан урц, цаа бугын аж ахуй, хөвсгөл далай', x: -15, z: -55, color: 0x7a9e7e },
+  { id: 'central', name: 'Төв бүс: Хустайн нуруу', lifestyle: 'Монгол гэр, тахилгат овоо, адуун сүрэг', x: 0, z: 0, color: 0x9ab87a },
+  { id: 'south', name: 'Өмнөд бүс: Их Говь', lifestyle: 'Тэмээчин айл, баянбүрд, худаг ус, элсэн манхан', x: -10, z: 55, color: 0xe2c799 },
+  { id: 'east', name: 'Зүүн бүс: Онон, Улз, Мэнэн', lifestyle: 'Голын сав дагуух мал аж ахуй, ус намгархаг нутаг', x: 75, z: 5, color: 0x8fb399 }
+];
+
+const ANIMALS = [
+  { id: 1, name: 'Мазаалай баавгай', region: 'south', x: -22, z: 60, color: 0x8d6e63, size: [1.8, 1.4, 2.2], habitat: 'Их говийн дархан цаазат газар', food: 'Бажууна, хармаг жимс, зээргэнэ', threat: 'Ган гачиг, цөлжилт, тэжээлийн хомсдол', role: 'Говийн жимс, ургамлын үрийг тарааж цөлжилтөөс сэргийлдэг.', saved: false },
+  { id: 2, name: 'Цоохор ирвэс', region: 'west', x: -80, z: -18, color: 0xd0d5dd, size: [1.2, 1.1, 2.0], habitat: 'Алтай, Хангайн өндөр уулс, хад асга', food: 'Аргаль, янгир, тарвага', threat: 'Хууль бус ан агнуур, амьдрах орчин хумигдах', role: 'Өвсөн тэжээлтний тоо толгойг зохицуулж уулын экосистемийг тэнцвэржүүлдэг.', saved: false },
+  { id: 3, name: 'Хавтгай тэмээ', region: 'south', x: 8, z: 62, color: 0xc89f65, size: [1.6, 2.6, 2.8], habitat: 'Алтайн өвөр говь, цөл', food: 'Заг, сухай, бударгана', threat: 'Усны эх үүсвэр ширгэх, хууль бус ан', role: 'Дэлхийд ховордсон зэрлэг тэмээний генийн сан, говийн бут сөөгийг сэргээдэг.', saved: false },
+  { id: 4, name: 'Монгол бөхөн', region: 'west', x: -62, z: 12, color: 0xd9be96, size: [1.0, 1.2, 1.6], habitat: 'Шаргын говь, Хүйсийн говь, тал хээр', food: 'Хялгана, таана, ерхөг', threat: 'Бэлчээрийн доройтол, малын өвчин, хууль бус ан', role: 'Нүүдэллэхдээ туурайгаараа хөрсийг сийрэгжүүлж өвс ургамал ургах нөхцөл бүрдүүлдэг.', saved: false },
+  { id: 5, name: 'Цэн тогоруу', region: 'east', x: 80, z: -8, color: 0x9eb3c2, size: [0.8, 1.9, 1.1], habitat: 'Онон, Улз, Халх голын хөндий', food: 'Загас, шавж, ургамлын үндэс', threat: 'Гол нуур ширгэх, ой хээрийн түймэр', role: 'Ус намгархаг газрын эрүүл мэндийг хадгалж, хортон шавжийг устгадаг.', saved: false },
+  { id: 6, name: 'Тахь адуу', region: 'central', x: 12, z: -8, color: 0xc69c6d, size: [1.2, 1.8, 2.2], habitat: 'Хустайн нуруу, Тахийн тал', food: 'Хээрийн өвс ургамал', threat: 'Бэлчээрийн хомсдол, хатуу өвөл (зуд)', role: 'Бэлчээрийн ургамлын олон янз байдлыг хамгаалж, хээрийн түймрээс сэргийлдэг.', saved: false },
+  { id: 7, name: 'Аргаль хонь', region: 'west', x: -72, z: -2, color: 0xa68a64, size: [1.2, 1.5, 1.8], habitat: 'Алтай, Хангайн өндөр уулс', food: 'Уулын өвс ургамал', threat: 'Хууль бус ан агнуур, бэлчээрийн давхцал', role: 'Уулын ургамлын тархалтыг дэмжиж, хүнсний сүлжээний гол холбоос болдог.', saved: false },
+  { id: 8, name: 'Цаа буга', region: 'north', x: -18, z: -62, color: 0x8c7a6b, size: [1.2, 1.7, 2.0], habitat: 'Хөвсгөлийн өндөр уулын тайга', food: 'Хөвд, хаг, бургасны навч', threat: 'Уур амьсгалын дулаарал, тайгын түймэр', role: 'Тайгын хөвд хагны тэнцвэрийг хадгалж, цаатан ардын уламжлалт ахуйн тулгуур болдог.', saved: false },
+  { id: 9, name: 'Голын халиу', region: 'east', x: 68, z: 14, color: 0x6d594a, size: [0.8, 0.7, 1.5], habitat: 'Цэнгэг устай гол мөрөн, нуур', food: 'Загас, мэлхий, усны шавж', threat: 'Усны бохирдол, гол ширгэх', role: 'Цэнгэг усны цэвэр байдлын хэмжүүр бөгөөд загасны тоо толгойг тэнцвэржүүлдэг.', saved: false },
+  { id: 10, name: 'Идлэг шонхор', region: 'central', x: -14, z: 10, color: 0x7f6a55, size: [0.7, 0.9, 0.8], habitat: 'Тал хээр, хад асга', food: 'Үлийн цагаан оготно, жижиг шувуу', threat: 'Хууль бус баривчилгаа, өндөр хүчдэлийн шон', role: 'Бэлчээрийн мэрэгч амьтдыг устгаж, хөрсийг элэгдлээс хамгаалдаг.', saved: false },
+  { id: 11, name: 'Халиун буга', region: 'north', x: -4, z: -50, color: 0x9c6644, size: [1.3, 2.0, 2.1], habitat: 'Хангай, Хөвсгөлийн ой тайга', food: 'Ойн өвс, бут сөөг, холтос', threat: 'Хууль бус ан агнуур, ой модыг огтлох', role: 'Ойн ургамлын тархалт, тэнцвэрийг хадгалж ойн эрүүл мэндийг дэмждэг.', saved: false },
+  { id: 12, name: 'Минж', region: 'north', x: -26, z: -45, color: 0x6f4e37, size: [0.9, 0.7, 1.3], habitat: 'Туул, Ховд, Булган голын сав', food: 'Бургас, улиасны мөчир, усны ургамал', threat: 'Гол мөрөн ширгэх, хууль бус ан', role: 'Далан барьж гол горхи ширгэхээс сэргийлдэг байгалийн экосистемийн инженер.', saved: false }
+];
+
+// --- THREE.JS SETUP (SOFT PASTEL PALETTE) ---
+let scene, camera, renderer, player = { x: 0, y: 2, z: 12, yaw: 0, pitch: 0, vy: 0, onGround: true, riding: false };
+let keys = {}, activeSlot = 0, nearestAnimal = null, gameStarted = false;
+const animalMeshes = [];
+
+function init3D() {
+  scene = new THREE.Scene();
+  // Soft warm pastel sky & atmospheric fog
+  scene.background = new THREE.Color(0xd5e5df);
+  scene.fog = new THREE.FogExp2(0xd5e5df, 0.0065);
+
+  camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 400);
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+  // Soft Warm Sunlight
+  const hemiLight = new THREE.HemisphereLight(0xfffdf5, 0x8fa893, 0.85);
+  scene.add(hemiLight);
+  const dirLight = new THREE.DirectionalLight(0xfff3d6, 0.75);
+  dirLight.position.set(60, 100, 40);
+  dirLight.castShadow = true;
+  scene.add(dirLight);
+
+  buildMongoliaWorld();
+  spawnAnimals();
+  renderMenus();
+  animate();
+}
+
+function addBlock(x, y, z, w, h, d, color) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const mat = new THREE.MeshLambertMaterial({ color });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+
+function buildMongoliaWorld() {
+  // Mongolia Map-shaped Terrain Base (Soft Muted Colors)
+  // Central Steppe
+  addBlock(0, -1, 0, 220, 2, 160, 0x9eb886);
+  // West Altai Mountains (Snow-capped soft grey-white blocks)
+  for (let i = 0; i < 18; i++) {
+    let mx = -65 - Math.random() * 35;
+    let mz = -25 + Math.random() * 45;
+    let mh = 6 + Math.random() * 14;
+    addBlock(mx, mh / 2, mz, 12, mh, 12, 0xa8b2b8);
+    addBlock(mx, mh + 1, mz, 8, 2, 8, 0xf2f4f3);
+  }
+  // North Khuvsgul Lake & Taiga Forest
+  addBlock(-15, -0.8, -55, 70, 2, 45, 0x7fa686);
+  addBlock(-22, -0.6, -52, 24, 2.1, 32, 0x89b6c7); // Soft Lake Blue
+  for (let i = 0; i < 25; i++) {
+    let tx = -40 + Math.random() * 50;
+    let tz = -72 + Math.random() * 35;
+    if (Math.abs(tx + 22) < 14 && Math.abs(tz + 52) < 18) continue;
+    addBlock(tx, 1.5, tz, 0.8, 3, 0.8, 0x7f6248);
+    addBlock(tx, 4, tz, 3, 3.5, 3, 0x628b68);
+  }
+  // South Gobi Desert (Soft Warm Sand & Oasis)
+  addBlock(-5, -0.7, 55, 130, 2, 50, 0xe5cca1);
+  addBlock(-18, -0.5, 58, 12, 2.1, 10, 0x89b6c7); // Oasis
+  // East Rivers & Wetlands
+  addBlock(75, -0.7, 0, 65, 2, 75, 0x8eb596);
+  addBlock(76, -0.5, 0, 8, 2.1, 65, 0x89b6c7);
+
+  // Mongolian Cultural Landmarks: Ger (Yurt), Ovoo, Tsaatan Urtz
+  buildGer(4, 0, 6);
+  buildGer(-12, 0, 56);
+  buildOvoo(0, 0, -2);
+  buildUrtz(-10, 0, -58);
+}
+
+function buildGer(x, y, z) {
+  addBlock(x, y + 1.5, z, 6, 3, 6, 0xf5f2eb); // White felt wall
+  addBlock(x, y + 3.5, z, 4.5, 1.2, 4.5, 0xe8e2d5); // Roof
+  addBlock(x, y + 4.3, z, 2, 0.8, 2, 0xc97b63); // Toono (crown)
+  addBlock(x, y + 1.2, z + 3.05, 1.4, 2.4, 0.2, 0xc97b63); // Orange-red door
+}
+
+function buildOvoo(x, y, z) {
+  addBlock(x, y + 0.6, z, 3.5, 1.2, 3.5, 0x9aa3a8);
+  addBlock(x, y + 1.5, z, 2.2, 1.0, 2.2, 0x879096);
+  addBlock(x, y + 2.8, z, 0.3, 2.5, 0.3, 0x7f6248);
+  addBlock(x + 0.4, y + 3.2, z, 1.0, 0.4, 0.2, 0x6ea8d9); // Blue Khadag
+}
+
+function buildUrtz(x, y, z) {
+  addBlock(x, y + 1.5, z, 4, 3, 4, 0xd8cbb8);
+  addBlock(x, y + 3.5, z, 2.4, 2, 2.4, 0xc4b49d);
+  addBlock(x, y + 4.8, z, 1, 1.5, 1, 0x7f6248);
+}
+
+function spawnAnimals() {
+  ANIMALS.forEach(a => {
+    const group = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(a.size[0], a.size[1], a.size[2]),
+      new THREE.MeshLambertMaterial({ color: a.color })
+    );
+    body.position.y = a.size[1] / 2 + 0.2;
+    body.castShadow = true;
+    group.add(body);
+
+    // Cute Head
+    const head = new THREE.Mesh(
+      new THREE.BoxGeometry(a.size[0] * 0.75, a.size[1] * 0.65, a.size[0] * 0.75),
+      new THREE.MeshLambertMaterial({ color: a.color })
+    );
+    head.position.set(0, a.size[1] * 0.85 + 0.2, a.size[2] * 0.55);
+    group.add(head);
+
+    // Status Marker Ring above animal
+    const marker = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 0.6, 0.6),
+      new THREE.MeshBasicMaterial({ color: 0xe07a5f })
+    );
+    marker.position.y = a.size[1] + 1.6;
+    group.add(marker);
+
+    group.position.set(a.x, 0, a.z);
+    scene.add(group);
+    animalMeshes.push({ data: a, mesh: group, marker, baseX: a.x, baseZ: a.z, phase: Math.random() * 6.28 });
+  });
+}
+
+// --- UI & INTERACTION ---
+function startGame() {
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  gameStarted = true;
+  document.body.requestPointerLock?.();
+}
+
+function toggleModal(id, show) {
+  document.getElementById(id).style.display = show ? 'flex' : 'none';
+  if (show) document.exitPointerLock?.();
+  else if (gameStarted) document.body.requestPointerLock?.();
+}
+
+function selectSlot(idx) {
+  activeSlot = idx;
+  document.querySelectorAll('.slot').forEach((el, i) => el.classList.toggle('active', i === idx));
+  if (idx === 5) {
+    player.riding = !player.riding;
+    alert(player.riding ? '🐎 Та морь уналаа! Хурд нэмэгдлээ.' : '🚶 Та мориноос буулаа.');
+  }
+}
+
+function protectCurrentAnimal() {
+  if (!nearestAnimal) return;
+  const a = nearestAnimal.data;
+  if (!a.saved) {
+    a.saved = true;
+    nearestAnimal.marker.material.color.setHex(0x6b9080);
+    // Spawn lush tree & flowers around saved habitat
+    addBlock(a.x + 3, 1.5, a.z + 2, 0.7, 3, 0.7, 0x7f6248);
+    addBlock(a.x + 3, 3.8, a.z + 2, 2.8, 3, 2.8, 0x74a874);
+    updateProgress();
+    renderMenus();
+  }
+  updateAnimalCard(a);
+}
+
+function updateProgress() {
+  const saved = ANIMALS.filter(a => a.saved).length;
+  document.getElementById('saved-count').innerText = saved;
+  document.getElementById('progress-fill').style.width = (saved / ANIMALS.length * 100) + '%';
+}
+
+function updateAnimalCard(a) {
+  const card = document.getElementById('animal-card');
+  card.style.display = 'block';
+  document.getElementById('ac-name').innerText = a.name;
+  document.getElementById('ac-status').innerText = a.saved ? '✅ Хамгаалагдсан' : '⚠️ Хамгаалалт хэрэгтэй';
+  document.getElementById('ac-habitat').innerText = a.habitat;
+  document.getElementById('ac-food').innerText = a.food;
+  document.getElementById('ac-threat').innerText = a.threat;
+  document.getElementById('ac-role').innerText = a.role;
+  document.getElementById('ac-btn').innerText = a.saved ? '🌿 Энэ амьтан аюулгүй болсон!' : '💚 Хамгаалах & Тэжээл тавих [E]';
+}
+
+function renderMenus() {
+  const regList = document.getElementById('region-list');
+  regList.innerHTML = REGIONS.map(r => `
+    <div class="region-card" onclick="fastTravel(${r.x}, ${r.z})">
+      <h4 style="color:#3a5a40; margin-bottom:4px;">${r.name}</h4>
+      <p style="font-size:12px; color:#52615a;">${r.lifestyle}</p>
+      <div style="margin-top:8px; font-size:11px; font-weight:600; color:#4f772d;">➔ Шууд очих</div>
+    </div>
+  `).join('');
+
+  const bookList = document.getElementById('book-list');
+  bookList.innerHTML = ANIMALS.map(a => `
+    <div class="book-item ${a.saved ? 'saved' : ''}">
+      <div style="font-weight:700; font-size:14px; color:#2d4739;">${a.saved ? '✅' : '🔸'} ${a.name}</div>
+      <div style="margin-top:4px;"><b>Орчин:</b> ${a.habitat}</div>
+      <div style="margin-top:3px;"><b>Ач холбогдол:</b> ${a.role}</div>
+    </div>
+  `).join('');
+}
+
+function fastTravel(x, z) {
+  player.x = x;
+  player.z = z + 8;
+  toggleModal('map-modal', false);
+}
+
+// --- MINIMAP DRAWING (MONGOLIA SILHOUETTE) ---
+function drawMinimap() {
+  const canvas = document.getElementById('minimap-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Mongolia Map Polygon Silhouette
+  ctx.fillStyle = '#d8e2dc';
+  ctx.strokeStyle = '#6b9080';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(12, 35); ctx.lineTo(45, 22); ctx.lineTo(85, 14); ctx.lineTo(130, 24);
+  ctx.lineTo(172, 32); ctx.lineTo(155, 58); ctx.lineTo(120, 82); ctx.lineTo(75, 88);
+  ctx.lineTo(35, 72); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Animals on Minimap
+  animalMeshes.forEach(am => {
+    const mx = (am.mesh.position.x + 110) / 220 * canvas.width;
+    const mz = (am.mesh.position.z + 80) / 160 * canvas.height;
+    ctx.fillStyle = am.data.saved ? '#4f772d' : '#e07a5f';
+    ctx.beginPath(); ctx.arc(mx, mz, 3, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // Player Dot
+  const px = (player.x + 110) / 220 * canvas.width;
+  const pz = (player.z + 80) / 160 * canvas.height;
+  ctx.fillStyle = '#1d3557';
+  ctx.beginPath(); ctx.arc(px, pz, 4, 0, Math.PI * 2); ctx.fill();
+}
+
+// --- CONTROLS & LOOP ---
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code.startsWith('Digit')) {
+    const num = parseInt(e.code.replace('Digit', '')) - 1;
+    if (num >= 0 && num < 6) selectSlot(num);
+  }
+  if (e.code === 'KeyM') toggleModal('map-modal', document.getElementById('map-modal').style.display !== 'flex');
+  if (e.code === 'KeyB') toggleModal('book-modal', document.getElementById('book-modal').style.display !== 'flex');
+  if (e.code === 'KeyE') protectCurrentAnimal();
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+window.addEventListener('mousemove', e => {
+  if (document.pointerLockElement === document.body) {
+    player.yaw -= e.movementX * 0.0022;
+    player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - e.movementY * 0.0022));
+  }
+});
+
+document.getElementById('canvas-container').addEventListener('click', () => {
+  if (gameStarted && document.getElementById('map-modal').style.display !== 'flex' && document.getElementById('book-modal').style.display !== 'flex') {
+    document.body.requestPointerLock?.();
+  }
+});
+
+function updatePlayer() {
+  if (!gameStarted) return;
+  const speed = player.riding ? 0.48 : 0.25;
+  const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+  if (keys['KeyW']) { player.x += forward.x * speed; player.z += forward.z * speed; }
+  if (keys['KeyS']) { player.x -= forward.x * speed; player.z -= forward.z * speed; }
+  if (keys['KeyA']) { player.x -= right.x * speed; player.z -= right.z * speed; }
+  if (keys['KeyD']) { player.x += right.x * speed; player.z += right.z * speed; }
+  if (keys['Space'] && player.onGround) { player.vy = 0.28; player.onGround = false; }
+
+  player.vy -= 0.015;
+  player.y += player.vy;
+  const eyeHeight = player.riding ? 3.2 : 2.0;
+  if (player.y <= eyeHeight) { player.y = eyeHeight; player.vy = 0; player.onGround = true; }
+
+  player.x = Math.max(-105, Math.min(105, player.x));
+  player.z = Math.max(-75, Math.min(75, player.z));
+
+  camera.position.set(player.x, player.y, player.z);
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = player.yaw;
+  camera.rotation.x = player.pitch;
+
+  // Update Current Region HUD
+  let closestReg = REGIONS[2], minRegDist = 9999;
+  REGIONS.forEach(r => {
+    const d = Math.hypot(player.x - r.x, player.z - r.z);
+    if (d < minRegDist) { minRegDist = d; closestReg = r; }
+  });
+  document.getElementById('region-title').innerText = closestReg.name;
+  document.getElementById('region-desc').innerText = 'Ахуй: ' + closestReg.lifestyle;
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = Date.now() * 0.002;
+
+  // Gentle idle movement for animals & check proximity
+  let found = null, minDist = 8.5;
+  animalMeshes.forEach(am => {
+    am.mesh.position.x = am.baseX + Math.sin(t + am.phase) * 1.5;
+    am.mesh.position.z = am.baseZ + Math.cos(t + am.phase) * 1.5;
+    am.marker.rotation.y += 0.03;
+    const d = Math.hypot(player.x - am.mesh.position.x, player.z - am.mesh.position.z);
+    if (d < minDist) { minDist = d; found = am; }
+  });
+
+  if (found !== nearestAnimal) {
+    nearestAnimal = found;
+    if (nearestAnimal) updateAnimalCard(nearestAnimal.data);
+    else document.getElementById('animal-card').style.display = 'none';
+  }
+
+  updatePlayer();
+  drawMinimap();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+init3D();
+</script>
+</body>
+</html>

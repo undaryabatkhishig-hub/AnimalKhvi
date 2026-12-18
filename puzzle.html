@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Улаан номны нууц журал</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: radial-gradient(circle at top, #f7f4e9, #d8e6df);
+      color: #2c3531;
+    }
+    .journal {
+      width: 420px; max-width: calc(100vw - 32px); padding: 28px;
+      text-align: center; background: rgba(250,248,242,.92);
+      border: 2px solid rgba(196,169,118,.65); border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(44,53,49,.16);
+    }
+    h1 { margin: 0 0 6px; font-size: 26px; color: #3a5a40; }
+    p { margin: 8px 0 18px; color: #586960; }
+    .grid { width: 300px; max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .tile {
+      aspect-ratio: 1; border: 2px solid #c4a976; border-radius: 12px;
+      background: #f5f2ea; color: #3a5a40; font-size: 42px;
+      cursor: pointer; box-shadow: 0 3px 8px rgba(44,53,49,.08);
+    }
+    .tile.empty { background: #e1dfd5; cursor: default; }
+    #status { min-height: 24px; margin: 14px 0 8px; font-weight: 600; color: #586960; }
+    .actions { display: flex; gap: 8px; }
+    button.action {
+      flex: 1; border: 0; border-radius: 10px; padding: 12px;
+      font-size: 15px; font-weight: 700; color: white; cursor: pointer;
+      background: linear-gradient(135deg, #6b9080, #4f772d);
+    }
+    button.secondary { background: linear-gradient(135deg, #c4a976, #a98467); }
+  </style>
+</head>
+<body>
+  <main class="journal">
+    <h1>🧩 Улаан номны нууц журал</h1>
+    <p>Дүрсүүдийг зөв дарааллаар эмхэлж нууцыг нээ.</p>
+    <div class="grid" id="grid"></div>
+    <div id="status">Хоосон нүдтэй дэрсэлсэн хэсгийг шах.</div>
+    <div class="actions">
+      <button class="action secondary" onclick="resetPuzzle()">🔄 Холих</button>
+      <button class="action" onclick="location.href='togloom.html'">◀ Нүүр хуудас руу буцах</button>
+    </div>
+  </main>
+
+  <script>
+    const solved = ['🌿', '💧', '🦅', '🌲', '🐾', '🛡️', '🏔️', '🏕️', ''];
+    let tiles = [...solved];
+
+    function render() {
+      document.getElementById('grid').innerHTML = tiles.map((tile, index) =>
+        `<button class="tile ${tile === '' ? 'empty' : ''}" onclick="move(${index})" ${tile === '' ? 'disabled' : ''}>${tile}</button>`
+      ).join('');
+    }
+
+    function move(index) {
+      const empty = tiles.indexOf('');
+      const rowDistance = Math.abs(Math.floor(index / 3) - Math.floor(empty / 3));
+      const colDistance = Math.abs(index % 3 - empty % 3);
+      if (rowDistance + colDistance !== 1) return;
+
+      [tiles[index], tiles[empty]] = [tiles[empty], tiles[index]];
+      render();
+      if (tiles.every((tile, i) => tile === solved[i])) {
+        document.getElementById('status').textContent = '✅ Нууц журал нээгдлээ: Байгалийг хамтдаа хамгаал!';
+      }
+    }
+
+    function resetPuzzle() {
+      tiles = [...solved];
+      let empty = 8;
+      for (let i = 0; i < 100; i++) {
+        const choices = [];
+        const row = Math.floor(empty / 3);
+        const col = empty % 3;
+        if (row > 0) choices.push(empty - 3);
+        if (row < 2) choices.push(empty + 3);
+        if (col > 0) choices.push(empty - 1);
+        if (col < 2) choices.push(empty + 1);
+        const next = choices[Math.floor(Math.random() * choices.length)];
+        [tiles[empty], tiles[next]] = [tiles[next], tiles[empty]];
+        empty = next;
+      }
+      document.getElementById('status').textContent = 'Хоосон нүдтэй дэрсэлсэн хэсгийг шах.';
+      render();
+    }
+
+    resetPuzzle();
+  </script>
+</body>
+</html>

@@ -34,6 +34,7 @@ jobs:
         run: |
           mkdir -p _site
           cp togloom.html _site/index.html
+          cp togloom.html game.html puzzle.html _site/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
