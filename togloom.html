@@ -24,7 +24,7 @@
 <div class="shell">
 <div class="top"><div class="brand"><div class="badge">!</div> НУУЦ ЖУРНАЛ</div><div class="stats"><div class="pill">ОНОО <span id="score">0</span></div><div class="pill" id="life">♥♥♥</div></div></div>
 <main class="card">
-<section id="home" class="screen active"><div class="home"><div class="copy"><div class="eyebrow">УЛААН НОМЫН ХАЙГИЙН АЯЛАЛ</div><h1>Мистерийн<br>нутаг</h1><p>Нууцлан хадгалагдсан амьтад, ургамлуудын ул мөрийг мөшгиж, хувийн нууц журналдаа тэмдэглээрэй.</p><div class="age-group" id="ageGroup" aria-label="Насны түвшин"><button class="active" data-age="3-5">3–5</button><button data-age="6-9">6–9</button><button data-age="10-15">10–15</button><button data-age="16+">16+</button></div><div class="category" id="category"><button class="active" data-category="all">Бүгд</button><button data-category="mammal">Хөхтөн</button><button data-category="bird">Шувуу</button><button data-category="plant">Ургамал</button></div><div class="puzzle-actions"><button class="primary" id="start">Аялал эхлүүлэх →</button></div></div><div class="map"><div class="sign">НАЙДАЛТ 7 км</div><div class="explorer"><div class="explorer-head">🧑‍🚀</div><div class="explorer-body"></div></div><div class="flash">📷</div></div></div></section>
+<section id="home" class="screen active"><div class="home"><div class="copy"><div class="eyebrow">УЛААН НОМЫН ХАЙГИЙН АЯЛАЛ</div><h1>Мистерийн<br>нутаг</h1><p>Нууцлан хадгалагдсан амьтад, ургамлуудын ул мөрийг мөшгиж, хувийн нууц журналдаа тэмдэглээрэй.</p><div class="age-group" id="ageGroup" aria-label="Насны түвшин"><button class="active" data-age="3-5">3–5</button><button data-age="6-9">6–9</button><button data-age="10-15">10–15</button><button data-age="16+">16+</button></div><div class="category" id="category"><button class="active" data-category="all">Бүгд</button><button data-category="mammal">Хөхтөн</button><button data-category="bird">Шувуу</button><button data-category="plant">Ургамал</button></div><div class="puzzle-actions"><button class="primary" id="start">Аялал эхлүүлэх →</button><button class="primary" id="openPuzzle" style="background:#6e9d62">Насанд тохирсон таавар 🧩</button></div></div><div class="map"><div class="sign">НАЙДАЛТ 7 км</div><div class="explorer"><div class="explorer-head">🧑‍🚀</div><div class="explorer-body"></div></div><div class="flash">📷</div></div></div><div id="puzzleInline" class="puzzle" hidden><div class="puzzle-head"><div class="chapter-name" id="puzzleChapter">ПУЗЗЛ • 2×2</div><div class="pill" id="puzzleMoves">0 алхам</div></div><div class="progress"><i id="puzzleProgress"></i></div><div class="puzzle-layout"><div class="puzzle-board" id="puzzleBoard"></div><div class="puzzle-info"><div class="eyebrow">АМЬТНЫ ЗУРГИЙН ЭВЛҮҮЛЭЛТ</div><h2 id="puzzleTitle">Зургийг засварла!</h2><p id="puzzleText"></p><img class="puzzle-hint" id="puzzleHint" alt="Тааврын жишээ"><button class="primary" id="shufflePuzzle">Шинээр хольж эхлэх ↻</button></div></div></div></section>
 <section id="game" class="screen"><div class="game"><div class="chapter"><div class="chapter-name" id="chapter">БҮЛЭГ 1 • УЛ МӨР</div><div class="pill" id="timer">20 сек</div></div><div class="progress"><i id="progress"></i></div><div class="grid"><div class="mystery"><div class="stamp">УЛААН НОМ</div><div class="type-chip" id="typeChip">ТӨРӨЛ</div><div class="creature" id="creature">🐾</div></div><div class="question"><div class="eyebrow" id="kind">НУУЦ ЗҮЙЛ</div><h2 id="question">Асууалт</h2><div class="clue" id="clue">АНХААРАЛ: Зурагтай үлдээсэн шифрийг тайла.</div><div class="answers" id="answers"></div><div class="journal" id="journal" hidden></div></div></div></div></section>
 <section id="result" class="screen"><div class="result"><div><div class="medal" id="medal">🏅</div><div class="eyebrow">ЖУРНАЛ ДҮРЭСНЭ</div><h2 id="resultTitle">Нууц тайлагдлаа!</h2><div class="score"><span id="finalScore">0</span>/<span id="totalScore">8</span></div><p id="resultText"></p><button class="primary" id="again">Дахин мөргөх ↻</button></div></div></section>
 </main>
@@ -44,8 +44,8 @@ const creatures=[
 {category:'plant',name:'Монгол чийгэр',image:'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=900&q=85',question:'Монгол чийгэрийн нууц ханд яагаад чухал вэ?',answers:['Эмийн ургамал, эрдэс нөөцөд нууцлагдаж хамгаалах ёстой','Усан амьтны хоол','Тэнгисийн модны навч'],correct:0,location:'Говь хээр, нам дорны хээрийн газар.',role:'Уламжлал эмийн өв нөөц, экосистемийн төрөл бүрдлийг хамгаална.'},
 {category:'plant',name:'Сарлага',image:'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=85',question:'Сарлага модны нууц үүрэг юу вэ?',answers:['Хөрс бэхжүүлж амьтанд орон зай өгдөг','Цөлийг усанд хувиргадаг','Зөвхөн зөгийд хоол өгдөг'],correct:0,location:'Алтай, Хангай, Хэнтийн өндөр уулын ой.',role:'Ойг сэргээж, хөрс тогтоож, усны эргүүлийг дэмжинэ.'}
 ];
-const $=s=>document.querySelector(s),home=$('#home'),game=$('#game'),result=$('#result');let category='all',pool=[],i=0,score=0,lives=3,answered=false,timer,seconds=20,currentCorrect=0,selectedAge='3-5';
-function show(s){[home,game,result].forEach(x=>x.classList.remove('active'));s.classList.add('active')}
+const $=s=>document.querySelector(s),home=$('#home'),game=$('#game'),result=$('#result'),puzzle=$('#puzzleInline');let category='all',pool=[],i=0,score=0,lives=3,answered=false,timer,seconds=20,currentCorrect=0,selectedAge='3-5',puzzleSize=2,puzzleTiles=[],puzzleMoves=0,puzzleItem=null;
+function show(s){[home,game,result].forEach(x=>x.classList.remove('active'));puzzle.hidden=true;s.classList.add('active')}
 function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
 function update(){ $('#score').textContent=score; $('#life').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives)}
 function start(){
@@ -65,7 +65,34 @@ function timeout(){if(answered)return;answered=true;lives--;update();document.qu
 function showJournal(text){const j=$('#journal');j.hidden=false;j.innerHTML=text;setTimeout(next,5000)}
 function next(){clearInterval(timer);i++;if(i>=pool.length||lives<=0)finish();else render()}
 function finish(){show(result);$('#finalScore').textContent=score;$('#totalScore').textContent=pool.length;$('#medal').textContent=score===pool.length?'🏆':score>=pool.length/2?'🔎':'🌱';$('#resultTitle').textContent=score===pool.length?'Бүх нууц тайлагдлаа!':score>=pool.length/2?'Журнал дүүрээ!':'Шинэ мөргүй үлдэв.';$('#resultText').textContent=score>=pool.length/2?'Таны тэмдэглэл Монголын ховор амьтан, ургамлыг хамгаалахад сэртэнэ.':'Дахин тэмдэглээд нууц амьтдын ул мөрийг дагаарай.'}
+function openPuzzle(){
+  selectedAge=document.querySelector('#ageGroup button.active').dataset.age;
+  puzzleSize=selectedAge==='3-5'?2:selectedAge==='6-9'?3:selectedAge==='10-15'?4:5;
+  const filtered=creatures.filter(x=>category==='all'||x.category===category);
+  puzzleItem=filtered[Math.floor(Math.random()*filtered.length)]||creatures[0];
+  puzzle.hidden=false;puzzle.scrollIntoView({behavior:'smooth',block:'start'});shufflePuzzle();
+}
+function shufflePuzzle(){
+  puzzleMoves=0;puzzleTiles=Array.from({length:puzzleSize*puzzleSize},(_,n)=>n);
+  let previous=-1,steps=selectedAge==='3-5'?3:selectedAge==='6-9'?8:selectedAge==='10-15'?14:22;
+  for(let n=0;n<steps;n++){const index=puzzleTiles.indexOf(puzzleSize*puzzleSize-1);const row=Math.floor(index/puzzleSize),col=index%puzzleSize,neighbors=[];if(row>0)neighbors.push(index-puzzleSize);if(row<puzzleSize-1)neighbors.push(index+puzzleSize);if(col>0)neighbors.push(index-1);if(col<puzzleSize-1)neighbors.push(index+1);const choices=neighbors.filter(x=>x!==previous);const next=choices[Math.floor(Math.random()*choices.length)]||neighbors[0];[puzzleTiles[index],puzzleTiles[next]]=[puzzleTiles[next],puzzleTiles[index]];previous=index}
+  if(puzzleTiles.every((x,n)=>x===n)){const empty=puzzleTiles.indexOf(puzzleTiles.length-1);[puzzleTiles[empty],puzzleTiles[empty-1]]=[puzzleTiles[empty-1],puzzleTiles[empty]]}
+  $('#puzzleTitle').textContent='Зургийг засварла!';$('#puzzleText').textContent='';renderPuzzle();
+}
+function renderPuzzle(){
+  const board=$('#puzzleBoard');board.innerHTML='';board.style.gridTemplateColumns=`repeat(${puzzleSize},1fr)`;
+  $('#puzzleChapter').textContent=`ПУЗЗЛ • ${puzzleSize}×${puzzleSize} • ${selectedAge} НАС`;
+  $('#puzzleMoves').textContent=`${puzzleMoves} алхам`;$('#puzzleHint').src=puzzleItem.image;$('#puzzleHint').alt=puzzleItem.name;$('#puzzleProgress').style.width='0%';
+  puzzleTiles.forEach((tile,index)=>{const b=document.createElement('button');b.className='tile'+(tile===puzzleTiles.length-1?' empty':'');if(tile!==puzzleTiles.length-1){b.style.backgroundImage=`url("${puzzleItem.image}")`;b.style.backgroundSize=`${puzzleSize*100}% ${puzzleSize*100}%`;const col=tile%puzzleSize,row=Math.floor(tile/puzzleSize);b.style.backgroundPosition=`${col*(100/(puzzleSize-1))}% ${row*(100/(puzzleSize-1))}%`}b.onclick=()=>movePuzzle(index);board.appendChild(b)});
+}
+function movePuzzle(index){
+  const empty=puzzleTiles.indexOf(puzzleTiles.length-1),row=Math.floor(index/puzzleSize),col=index%puzzleSize,erow=Math.floor(empty/puzzleSize),ecol=empty%puzzleSize;if(Math.abs(row-erow)+Math.abs(col-ecol)!==1)return;
+  [puzzleTiles[index],puzzleTiles[empty]]=[puzzleTiles[empty],puzzleTiles[index]];puzzleMoves++;const solved=puzzleTiles.every((x,n)=>x===n);
+  $('#puzzleMoves').textContent=`${puzzleMoves} алхам`;$('#puzzleProgress').style.width=`${solved?100:Math.min(95,(puzzleMoves/(puzzleSize*puzzleSize*8))*100)}%`;renderPuzzle();
+  if(solved){$('#puzzleTitle').textContent='Зургаа эвлүүллээ!';$('#puzzleText').textContent=`${puzzleItem.name}: ${puzzleItem.location} ${puzzleItem.role}`;score+=2;update()}
+}
 document.querySelectorAll('#ageGroup button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#ageGroup button').forEach(x=>x.classList.remove('active'));b.classList.add('active');selectedAge=b.dataset.age;});
+$('#openPuzzle').onclick=openPuzzle;$('#shufflePuzzle').onclick=shufflePuzzle;
 $('#start').onclick=start;$('#again').onclick=()=>show(home);document.querySelectorAll('#category button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#category button').forEach(x=>x.classList.remove('active'));b.classList.add('active');category=b.dataset.category});update();
 </script>
 </body>
